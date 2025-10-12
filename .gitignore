@@ -1,0 +1,17 @@
+# ----------------------------
+# Serverless / LocalStack
+# ----------------------------
+.localstack/
+.serverless/
+.aws/
+.aws-lambda/
+.local/
+.localstack_tmp/
+tmp/
+*.zip
+
+#------------------------------
+# Node Module
+#------------------------------
+
+node_modules/

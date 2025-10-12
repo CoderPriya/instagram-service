@@ -1,0 +1,100 @@
+service: instagram-service
+
+plugins:
+  - serverless-localstack
+  - serverless-python-requirements
+
+package:
+  include:
+    - src/**
+    - requirements.txt
+
+custom:
+  localstack:
+    debug: true
+    stages:
+      - local
+    host: http://localhost
+    edgePort: 4566
+
+  pythonRequirements:
+    dockerizePip: true
+    layer: false
+
+provider:
+  name: aws
+  runtime: python3.9
+  region: us-east-1
+  stage: dev
+  environment:
+    BUCKET_NAME: instagram-images
+    TABLE_NAME: ImageMetadata
+    AWS_ENDPOINT_URL: http://localhost:4566
+  iamRoleStatements:
+    - Effect: Allow
+      Action:
+        - s3:PutObject
+        - s3:GetObject
+        - s3:DeleteObject
+      Resource:
+        - arn:aws:s3:::instagram-images/*
+    - Effect: Allow
+      Action:
+        - dynamodb:PutItem
+        - dynamodb:Query
+        - dynamodb:DeleteItem
+        - dynamodb:Scan
+      Resource:
+        - arn:aws:dynamodb:us-east-1:*:table/ImageMetadata
+
+functions:
+  upload:
+    handler: src/handlers/upload.lambda_handler
+    timeout: 30   # increase from default 6 to 30 seconds
+    memorySize: 10240
+    events:
+      - http:
+          path: upload
+          method: post
+  listImages:
+    handler: src/handlers/list_images.lambda_handler
+    events:
+      - http:
+          path: images
+          method: get
+  view:
+    handler: src/handlers/view.lambda_handler
+    events:
+      - http:
+          path: images/{id}
+          method: get
+  delete:
+    handler: src/handlers/delete.lambda_handler
+    events:
+      - http:
+          path: images/{id}
+          method: delete
+
+resources:
+  Resources:
+    ImageBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: instagram-images
+        VersioningConfiguration:
+          Status: Enabled
+    ImageMetadataTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ImageMetadata
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: user_id
+            AttributeType: S
+          - AttributeName: created_at
+            AttributeType: S
+        KeySchema:
+          - AttributeName: user_id
+            KeyType: HASH
+          - AttributeName: created_at
+            KeyType: RANGE
