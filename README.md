@@ -31,7 +31,7 @@ API Gateway → Lambda Handlers → ImageService
 
 ## ⚙️ Tech Stack
 
-- **Language**: Python 3.9+
+- **Language**: Python 3.8
 - **Serverless Platform**: AWS Lambda + API Gateway
 - **Local Development**: LocalStack
 - **Storage**:
