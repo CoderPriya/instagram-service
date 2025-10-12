@@ -80,27 +80,29 @@ class ImageMetadata(BaseModel):
     status: str
     uploaded_at: str
 
-
-## **🚀 Getting Started**
-
-**## 1️⃣ Clone & Setup**
+```
+#🚀 Getting Started
+```
+**1️⃣ Clone & Setup**
 git clone https://github.com/<your-username>/instagram-service.git
 cd instagram-service
 
+```
 
-##**2️⃣ Start LocalStack**
-docker-compose up -d
+**2️⃣ Start LocalStack**
+`docker-compose up -d`
 
-##**3️⃣ Install Dependencies**
-pip install -r requirements.txt
+**3️⃣ Install Dependencies**
+`pip install -r requirements.txt`
 
 
-##**4️⃣ Create AWS Resources (LocalStack)**
+#4️⃣ Create AWS Resources (LocalStack)
 **✅ Create S3 Bucket**
 
-aws --endpoint-url=http://localhost:4566 s3 mb s3://instagram-images
+``aws --endpoint-url=http://localhost:4566 s3 mb s3://instagram-images``
 
-##**✅ Create DynamoDB Table**
+**✅ Create DynamoDB Table**
+```
 aws --endpoint-url=http://localhost:4566 dynamodb create-table \
   --table-name ImageMetadata \
   --attribute-definitions \
@@ -123,36 +125,41 @@ aws --endpoint-url=http://localhost:4566 dynamodb create-table \
     }
   ]' \
   --billing-mode PAY_PER_REQUEST
+```
+**🌐 API Endpoints**
 
-##**🌐 API Endpoints**
-
+------------------------------------------------------------------------------
 | Endpoint       | Method   | Description                                    |
 | -------------- | -------- | ---------------------------------------------- |
 | `/upload`      | `POST`   | Upload an image with metadata                  |
 | `/list`        | `GET`    | List images (optionally filter by user or tag) |
 | `/view`        | `GET`    | View or download image via presigned URL       |
 | `/delete/{id}` | `DELETE` | Delete an image and its metadata               |
+------------------------------------------------------------------------------
 
 
-##**📤 Upload Example (multipart/form-data)**
 
+**📤 Upload Example (multipart/form-data)**
+```
   curl -X POST \
     -F "file=@/home/user/Downloads/image.jpg" \
     -F 'metadata={"user_id": "u123", "tags": ["travel","food"], "caption": "Lunch in Goa"}' \
     http://localhost:4566/restapis/<api_id>/local/_user_request_/upload
 
-**Response**
+Response:
   {
     "message": "Upload successful",
     "image_id": "4e9b0f8a-521a-4a7c-8b6a-93a7d5cdd8c9",
     "url": "http://localhost:4566/instagram-images/u123/4e9b0f8a-...jpg",
     "resolution": "1920x1080"
   }
+```
 
-##**📄 List Images**
+**📄 List Images**
+```
   curl "http://localhost:4566/restapis/<api_id>/local/_user_request_/list?user_id=u123&tag=travel"
 
-**Response:**
+Response:
   {
     "images": [
       {
@@ -165,18 +172,18 @@ aws --endpoint-url=http://localhost:4566 dynamodb create-table \
       }
     ]
   }
-
-##**📥 View / Download Image**
-
+```
+**📥 View / Download Image**
+```
   curl "http://localhost:4566/restapis/<api_id>/local/_user_request_/view?user_id=u123&image_id=4e9b0f8a-...&mode=presigned"
 
 **Response: **
   {
     "download_url": "http://localhost:4566/instagram-images/u123/...jpg?X-Amz-Signature=..."
   }
-
-##**🗑️ Delete Image**
-
+````
+**🗑️ Delete Image**
+```
   curl -X DELETE \
     "http://localhost:4566/restapis/<api_id>/local/_user_request_/delete/4e9b0f8a-... ?user_id=u123"
 
@@ -186,12 +193,11 @@ aws --endpoint-url=http://localhost:4566 dynamodb create-table \
   "message": "Image 4e9b0f8a-... deleted for user u123"
 }
 
-
+```
 
 **🧪 Unit Tests**
-Run tests with:
-  pytest tests/
-
+```
+Run tests with:  pytest tests/
 ```
 
 **💡 Future Enhancements**
