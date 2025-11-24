@@ -9,27 +9,40 @@ from botocore.config import Config
 from typing import Optional, List, Dict
 from src.models.image import ImageMetadata
 from src.config.settings import settings
+import logging
 import os
 
 
 class ImageService:
     def __init__(self, bucket_name: str, table_name: str):
+        self.bucket_name = "instagram-images"
+        self.max_file_size = 5242880
+        s3_config = Config(
+            region_name="us-east-1",
+            signature_version="s3v4",
+            s3={
+                "addressing_style": "path",
+            },
+            retries={"max_attempts": 3, "mode": "standard"}
+        )
+
         self.s3 = boto3.client(
             "s3",
-            region_name=settings.region,
-            endpoint_url=settings.endpoint_url,
+            endpoint_url="http://localhost.localstack.cloud:4566",
             aws_access_key_id="test",
             aws_secret_access_key="test",
-            config=Config(s3={"addressing_style": "path"})
+            config=s3_config
         )
         self.dynamodb = boto3.resource(
             "dynamodb",
-            region_name=settings.region,
-            endpoint_url=settings.endpoint_url
+            endpoint_url="http://localhost.localstack.cloud:4566",
+            aws_access_key_id="test",
+            aws_secret_access_key="test",
+            region_name="us-east-1",
         )
-        self.bucket_name = settings.bucket_name
-        self.table = self.dynamodb.Table(settings.table_name)
-        self.max_file_size = 5242880
+        self.table = self.dynamodb.Table("ImageMetadata")
+        self.s3._endpoint.host = "http://localhost.localstack.cloud:4566"
+
 
     def _validate_multipart_data(self, forms: Dict, files: Dict):
         """
@@ -91,9 +104,23 @@ class ImageService:
         except Exception:
             resolution = None
 
-        # Upload file to S3
+        #Upload file to S3
         #self.s3.upload_fileobj(file_data.file, self.bucket_name, key)
-        print(f"The file is uploded to s3 key = {key}")
+        #print(f"The file is uploded to s3 key = {key}")
+
+        try:
+            self.s3.upload_fileobj(file_data.file, "instagram-images", key)
+            print(f"Uploaded to s3://{self.bucket_name}/{key}")
+
+            # Verify it really exists
+            self.s3.head_object(Bucket="instagram-images", Key=key)
+            print("head_object succeeded → object really exists")
+
+        except Exception as e:
+            print("S3 UPLOAD FAILED:", str(e))
+            print("Bucket:", self.bucket_name)
+            print("Key:", key)
+            #raise
 
         # Save metadata
         metadata = ImageMetadata(
@@ -109,8 +136,15 @@ class ImageService:
             status="COMPLETED",
             uploaded_at=datetime.utcnow().isoformat()
         )
-
-        self.table.put_item(Item=metadata.dict())
+        logging.info(f"Storing metadata in DynamoDB: {metadata.dict()}")
+        try:
+            self.table.put_item(Item=metadata.dict())
+            logging.info("Metadata stored successfully.")
+        except Exception as e:
+            logging.error(f"Failed to store metadata in DynamoDB: {str(e)}")
+            # Rollback S3 upload
+            #self.s3.delete_object(Bucket=self.bucket_name, Key=key)
+            raise
 
         return {"message": "Upload successful", 
                 "image_id": image_id, 

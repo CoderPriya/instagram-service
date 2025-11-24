@@ -66,13 +66,13 @@ functions:
     handler: src/handlers/view.lambda_handler
     events:
       - http:
-          path: images/{id}
+          path: view
           method: get
   delete:
     handler: src/handlers/delete.lambda_handler
     events:
       - http:
-          path: images/{id}
+          path: delete/{id}
           method: delete
 
 resources:
@@ -91,10 +91,10 @@ resources:
         AttributeDefinitions:
           - AttributeName: user_id
             AttributeType: S
-          - AttributeName: created_at
+          - AttributeName: image_id
             AttributeType: S
         KeySchema:
           - AttributeName: user_id
             KeyType: HASH
-          - AttributeName: created_at
+          - AttributeName: image_id
             KeyType: RANGE
