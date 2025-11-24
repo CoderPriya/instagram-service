@@ -13,3 +13,6 @@ class ImageMetadata(BaseModel):
     caption: Optional[str] = None
     status: str
     uploaded_at: str
+
+    class Config:
+        extra = "forbid"

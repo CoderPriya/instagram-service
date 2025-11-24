@@ -12,4 +12,6 @@ def lambda_handler(event, context):
     user_id = params.get("user_id")
     tag = params.get("tag")
     items = service.list_images(user_id, tag)
-    return {"statusCode": 200, "body": json.dumps(items)}
+    serialized_items = [item.dict() for item in items]
+    print(f"Listed {len(items)} items")
+    return {"statusCode": 200, "body": json.dumps(serialized_items)}
